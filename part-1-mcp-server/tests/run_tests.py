@@ -94,7 +94,10 @@ async def read_tests(session, data_copy):
     s = await call(session, "get_hire_status", {"hire_id": "H008"})
     check("T4 H008: no manager, and the warning says what that blocks",
           s.get("manager") is None
-          and "No manager: buddy and access approvals have no owner." in s["warnings"], s)
+          and any(w.startswith("No manager: buddy and access approvals have no owner.") for w in s["warnings"]), s)
+    blocked = {b["task_id"]: b["blocked"] for b in s.get("blocked_without_manager", [])}
+    check("T4b H008: the open buddy and access approvals are listed as blocked (T039 buddy, T038 access)",
+          blocked == {"T038": "access approval", "T039": "buddy approval"}, blocked)
 
     # test 5: nobody matches
     r = await call(session, "find_hire", {"name": "Zzyzx"})
@@ -129,6 +132,31 @@ async def read_tests(session, data_copy):
     check("T7c list_open_issues for an owner by ID", [t["task_id"] for t in r["overdue_tasks"]] == ["T006"], r)
     r = await call(session, "list_open_issues", {"owner": "E999"})
     check("T7d unknown owner refused", "error" in r, r)
+
+    # owner matching: department, whole name, unknown, no owner, partial name
+    r = await call(session, "list_open_issues", {"owner": "IT"})
+    it_tickets = {k["ticket_id"] for k in r.get("open_it_tickets", [])}
+    check("O1 owner 'IT' matches the IT department (not Camille Petit), and returns the IT tickets",
+          "error" not in r and r["owner_matched"].startswith("department IT")
+          and it_tickets == {"TK002", "TK003", "TK004", "TK006", "TK008"}, r)
+
+    r = await call(session, "list_open_issues", {"owner": "Petit"})
+    check("O2 owner 'Petit' matches Camille Petit (E009) and says so",
+          "error" not in r and r["owner_matched"] == "Camille Petit (E009)"
+          and r["overdue_tasks"] == [] and r["open_it_tickets"] == [], r)
+
+    r = await call(session, "list_open_issues", {"owner": "Zzyzx"})
+    check("O3 unknown owner returns an error listing the valid options, not an empty list",
+          "error" in r and "or a department:" in r["error"] and "IT" in r["error"] and "overdue_tasks" not in r, r)
+
+    r = await call(session, "list_open_issues", {"owner": ""})
+    check("O4 no owner means everyone and says so",
+          r.get("owner_matched", "").startswith("everyone") and [t["task_id"] for t in r["overdue_tasks"]] == ["T006"]
+          and len(r["open_it_tickets"]) == 5, r)
+
+    r = await call(session, "list_open_issues", {"owner": "etit"})
+    check("O5 a partial name ('etit' inside 'Petit') is refused, not matched",
+          "error" in r and "overdue_tasks" not in r, r)
 
     # resource and prompt
     res = await session.read_resource("brightline://policy/onboarding")
@@ -216,6 +244,16 @@ async def write_tests(session, data_copy):
     check("W17 H003 now shows as withdrawn and not ready",
           s["hire_status"] == "Withdrawn" and s["ready"] is False, s)
 
+    # IT ticket duplicates: identical wording is refused; a reworded one is created but its reply lists the
+    # hire's other open tickets so the coordinator can spot it (known limit, see README)
+    r = await call(session, "create_it_ticket", {"hire_id": "H002", "request": "Headset for Clara"})
+    others = {k["ticket_id"]: k["request"] for k in r.get("other_open_tickets_for_hire", [])}
+    check("W18 new ticket for H002 lists its other open tickets (includes TK002)",
+          r.get("status") == "done" and others.get("TK002") == "Laptop request for new Account Executive", r)
+    r = await call(session, "create_it_ticket", {"hire_id": "H002", "request": "Laptop for Clara"})
+    check("W19 reworded laptop request for H002 is NOT caught (known limit), so it is created",
+          r.get("status") == "done" and any(k["ticket_id"] == "TK002" for k in r["other_open_tickets_for_hire"]), r)
+
 
 async def safety_tests(session, original_rows, data_copy):
     tools = {t.name: t for t in (await session.list_tools()).tools}
@@ -246,6 +284,26 @@ async def safety_tests(session, original_rows, data_copy):
           read_rows(data_copy / "employees.csv") == original_rows["employees"])
 
 
+async def ambiguous_owner_test():
+    """A surname shared by two people. Uses its own temporary copy with one extra employee."""
+    tmp2 = Path(tempfile.mkdtemp(prefix="brightline-tests-amb-"))
+    data2 = tmp2 / "data"
+    shutil.copytree(REAL_DATA, data2)
+    with open(data2 / "employees.csv", "a", encoding="utf-8", newline="") as f:
+        f.write("E013,Anna Petit,HR Assistant,People,E002,Paris HQ,2025-05-05\n")
+    env = {**os.environ, "BRIGHTLINE_DATA_DIR": str(data2)}
+    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)], env=env)
+    try:
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                r = await call(session, "list_open_issues", {"owner": "Petit"})
+    finally:
+        shutil.rmtree(tmp2, ignore_errors=True)
+    check("O6 a surname shared by two people returns an error naming both, not an empty list",
+          "error" in r and "Camille Petit (E009)" in r["error"] and "Anna Petit (E013)" in r["error"], r)
+
+
 async def main():
     real_before = folder_hash(REAL_DATA)
     tmp = Path(tempfile.mkdtemp(prefix="brightline-tests-"))
@@ -272,10 +330,11 @@ async def main():
     finally:
         tasks_after = read_rows(data_copy / "onboarding_tasks.csv")
         tickets_after = read_rows(data_copy / "it_tickets.csv")
-        check("S7 copy has 41 tasks and 9 tickets after the writes",
-              len(tasks_after) == 41 and len(tickets_after) == 9, (len(tasks_after), len(tickets_after)))
+        check("S7 copy has 41 tasks and 11 tickets after the writes",
+              len(tasks_after) == 41 and len(tickets_after) == 11, (len(tasks_after), len(tickets_after)))
         shutil.rmtree(tmp, ignore_errors=True)
 
+    await ambiguous_owner_test()
     real_after = folder_hash(REAL_DATA)
     check("S8 the real data/ folder was not changed by the tests", real_before == real_after,
           "real data changed")

@@ -128,6 +128,8 @@ def create_it_ticket(hire_id, request):
             return _refused(f"An open IT ticket with the same request already exists for {hire_id} ({k['ticket_id']}). "
                             "Nothing was sent.")
 
+    other_open = [{"ticket_id": k["ticket_id"], "request": k["title"], "status": k["status"]}
+                  for k in tickets if k["hire_id"] == hire_id and k["status"] in OPEN_TICKET_STATUSES]
     new_id = _next_id(tickets, "ticket_id", "TK")
     row = {
         "ticket_id": new_id, "hire_id": hire_id, "requester_employee_id": REQUESTER_ID,
@@ -138,7 +140,10 @@ def create_it_ticket(hire_id, request):
     ds.write_table("it_tickets.csv", fieldnames, tickets)
     _log("create_it_ticket", new_id, "none", f"Open: {request}", hire_id)
     return {"status": "done", "created": row,
-            "note": "This request goes to IT only. The onboarding checklist was not changed."}
+            "other_open_tickets_for_hire": other_open,
+            "note": ("This request goes to IT only. The onboarding checklist was not changed. "
+                     "The duplicate check only catches identical wording. Check other_open_tickets_for_hire "
+                     "for a reworded version of this request.")}
 
 
 def mark_hire_withdrawn(hire_id, reason):

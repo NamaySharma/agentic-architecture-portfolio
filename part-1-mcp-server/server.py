@@ -38,7 +38,8 @@ def find_hire(name: str) -> dict:
 def get_hire_status(hire_id: str) -> dict:
     """Read only. Everything about one hire, by hire ID (for example H002, not a name).
     Returns ready yes/no with reasons, each task with its owner, days past its due date and policy deadline,
-    open IT tickets, and warnings (overdue, no start date, no manager, duplicates, withdrawn)."""
+    open IT tickets, and warnings (overdue, no start date, duplicates, withdrawn). If the hire has no manager,
+    it lists which open buddy and access approvals that blocks (blocked_without_manager)."""
     return data_store.hire_status(hire_id)
 
 
@@ -52,7 +53,10 @@ def list_upcoming_hires(days: int) -> dict:
 @mcp.tool(annotations=READ_ONLY)
 def list_open_issues(owner: str = "") -> dict:
     """Read only. Two lists: overdue onboarding tasks (most overdue first) and open IT tickets.
-    Optional owner: an employee ID (for example E003) or part of a name. Empty means everyone."""
+    Optional owner, one of: an employee ID (for example E003), a whole name or surname (for example Petit or
+    Camille Petit), or a department (for example IT or Operations, exact match, not case-sensitive).
+    The reply says what the owner matched. If nothing matches, or more than one person does, it returns an
+    error listing the valid options instead of an empty list. Empty owner means everyone."""
     return data_store.open_issues(owner)
 
 
@@ -75,7 +79,9 @@ def create_task(hire_id: str, task_name: str, owner: str, due_date: str) -> dict
 @mcp.tool(annotations=CHANGES_DATA)
 def create_it_ticket(hire_id: str, request: str) -> dict:
     """CHANGES DATA. Send a request to IT for one hire, for example 'Laptop for Sami'.
-    Does not change the onboarding checklist. Refuses withdrawn hires and open duplicates."""
+    Does not change the onboarding checklist. Refuses withdrawn hires, and refuses only an open request with
+    identical wording. Before calling, check get_hire_status for similar requests already open. The reply lists
+    the hire's other open tickets, so a reworded duplicate can be spotted."""
     return writes.create_it_ticket(hire_id, request)
 
 

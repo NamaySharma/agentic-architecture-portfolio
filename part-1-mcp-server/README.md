@@ -13,7 +13,7 @@ The design, with the reasons for each choice, is in [`design.md`](design.md). Th
 | `find_hire(name)` | Turns a name into hire IDs. Flags possible duplicates. Never guesses. |
 | `get_hire_status(hire_id)` | Ready or not (and why), each task with its owner and how many days past its due date, open IT tickets, warnings. |
 | `list_upcoming_hires(days)` | Who starts in the next N days, and whether they're ready. Lists hires with no start date. Leaves out withdrawn hires. |
-| `list_open_issues(owner)` | Overdue tasks (most overdue first) and open IT tickets. Owner is optional: an ID such as E003, or part of a name. |
+| `list_open_issues(owner)` | Overdue tasks (most overdue first) and open IT tickets. Owner is optional: an employee ID (E003), a whole name (Petit or Camille Petit), or a department (IT, Operations). The reply says what matched. An unknown or ambiguous owner returns an error that lists the valid options. |
 
 **Write tools** (labelled as changing data; each refuses bad input and returns before → after)
 
@@ -21,7 +21,7 @@ The design, with the reasons for each choice, is in [`design.md`](design.md). Th
 |---|---|---|
 | `update_task_status(task_id, new_status)` | Sets a task to `Not started`, `In progress` or `Done`. | Contract tasks, unknown IDs, values not allowed, a status it already has |
 | `create_task(hire_id, task_name, owner, due_date)` | Adds an item to one hire's checklist. | Withdrawn hires, unknown IDs, bad dates, contract-type tasks, open duplicates |
-| `create_it_ticket(hire_id, request)` | Sends a request to IT. Does not change the checklist. | Withdrawn hires, unknown IDs, open duplicates |
+| `create_it_ticket(hire_id, request)` | Sends a request to IT. Does not change the checklist. Its reply lists the hire's other open tickets. | Withdrawn hires, unknown IDs, open requests with identical wording |
 | `mark_hire_withdrawn(hire_id, reason)` | Sets the hire to Withdrawn and lists what is still open. | Already withdrawn, unknown IDs, no reason given |
 
 **Resource:** `brightline://policy/onboarding`, the onboarding policy document.
@@ -79,7 +79,7 @@ C:\Users\namay\.venvs\brightline-mcp\Scripts\python.exe tests\run_tests.py
 
 ## Test results
 
-Last run: **47 of 47 checks passed** (run over stdio, on a temporary copy of the data). The checks cover the design tests (1 to 9), the write refusals and before → after results, and the safety rules. The real `data/` folder was unchanged after the run.
+Last run: **56 of 56 checks passed** (run over stdio, on a temporary copy of the data). The checks cover the design tests (1 to 9), the owner rules (department, whole name, unknown, no owner, partial name, shared surname), the IT ticket checks, the write refusals and before → after results, and the safety rules. The real `data/` folder was unchanged after the run.
 
 The tests do not cover Claude Desktop or the Inspector. Those need a manual run: see the questions in the chat summary and in `design.md` section 10.
 
@@ -92,6 +92,8 @@ The tests do not cover Claude Desktop or the Inspector. Those need a manual run:
 - **Duplicates are a rule, not a guess.** Names must be at least 0.85 similar, and job and manager must match. A duplicate with a different job, manager or a more different name is not flagged.
 - **Policy deadlines depend on task category.** Tasks with category `Other` (created with `create_task`) have no policy deadline. Buddy tasks are recognised by the word "buddy" in the name.
 - **The contract check is by name too.** Any task whose name contains "contract" is refused by `update_task_status`, even if it is not a contract task. This is deliberate: it errs on the side of refusing.
+- **Reworded IT duplicates are not caught.** `create_it_ticket` refuses only an open request with identical wording (ignoring case and spaces). "Laptop for Clara" is created even though "Laptop request for new Account Executive" is already open for H002. The reply lists the hire's other open tickets, and the coordinator must check them. This is deliberate: no fuzzy matching.
+- **Owner matching is exact, not fuzzy.** A typo such as "Petti" is refused with the list of options. Two people sharing a surname is refused until the ID is given.
 - **Fixed IDs for the requester and IT.** IT tickets are always requested by E003 (the HR coordinator) and assigned to E007 (IT Support Lead). These are set in `writes.py`.
 - **Sample data.** 12 employees, 8 hires, 40 tasks, 8 tickets. It is not Brightline's real volume.
 - **No cancellation.** `mark_hire_withdrawn` lists open IT tickets but cannot cancel them. A person must do that.

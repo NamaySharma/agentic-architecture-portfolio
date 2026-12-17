@@ -7,6 +7,7 @@ so a change made by one tool is visible to the next call straight away.
 import csv
 import difflib
 import os
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -274,8 +275,19 @@ def hire_status(hire_id):
         warnings.append("Withdrawn. Review the open tasks and IT tickets below. This server cancels nothing; a person must confirm each cancellation.")
     if start is None:
         warnings.append("Start date missing, so deadlines can't be worked out.")
+    blocked_without_manager = []
     if not hire["manager_id"]:
-        warnings.append("No manager: buddy and access approvals have no owner.")
+        for v in views:
+            if v["status"] == "Done":
+                continue
+            if "buddy" in v["task_name"].lower():
+                blocked_without_manager.append({"task_id": v["task_id"], "task_name": v["task_name"],
+                                                "blocked": "buddy approval"})
+            elif v["category"] == "Access":
+                blocked_without_manager.append({"task_id": v["task_id"], "task_name": v["task_name"],
+                                                "blocked": "access approval"})
+        listed = ", ".join(f"{b['task_id']} ({b['blocked']})" for b in blocked_without_manager) or "none open right now"
+        warnings.append(f"No manager: buddy and access approvals have no owner. Blocked: {listed}.")
     for d in duplicates:
         warnings.append(f"Possible duplicate of {d['hire_id']} ({d['full_name']}): "
                         f"name similar, same job, same manager. Confirm with a person before acting.")
@@ -303,6 +315,7 @@ def hire_status(hire_id):
         "ready_reasons": reasons,
         "tasks": views,
         "open_it_tickets": tickets,
+        "blocked_without_manager": blocked_without_manager,
         "warnings": warnings,
     }
 
@@ -352,34 +365,62 @@ def upcoming_hires(days):
 
 
 def resolve_owner(employees, text):
-    """Turn an owner ID or part of a name into one employee ID. Returns (id or None, error or None)."""
+    """Turn an owner into the employee IDs it covers.
+
+    Accepted, in this order:
+      1. an employee ID, such as E003
+      2. a department, exact and not case-sensitive, such as IT or Operations
+      3. whole words from a name, such as Petit or Camille Petit ('IT' does not match 'Camille Petit')
+    Returns (employee IDs or None for everyone, what it matched, error or None).
+    Never returns an empty ID list without an error.
+    """
     text = (text or "").strip()
     if not text:
-        return None, None
-    matches = [e for e in employees
-               if e["employee_id"].lower() == text.lower() or text.lower() in e["full_name"].lower()]
-    if not matches:
-        return None, f"No employee matches '{text}'. Use an ID such as E003, or part of a name."
-    if len(matches) > 1:
-        names = ", ".join(f"{e['full_name']} ({e['employee_id']})" for e in matches)
-        return None, f"More than one employee matches '{text}': {names}. Use the ID."
-    return matches[0]["employee_id"], None
+        return None, "everyone (no owner given)", None
+    key = text.lower()
+    departments = sorted({e["department"] for e in employees})
+
+    for e in employees:
+        if e["employee_id"].lower() == key:
+            return [e["employee_id"]], f"{e['full_name']} ({e['employee_id']})", None
+
+    for d in departments:
+        if d.lower() == key:
+            ids = [e["employee_id"] for e in employees if e["department"] == d]
+            return ids, f"department {d} ({len(ids)} people)", None
+
+    pattern = re.compile(r"\b" + re.escape(key) + r"\b", re.IGNORECASE)
+    by_name = [e for e in employees if pattern.search(e["full_name"])]
+    if len(by_name) == 1:
+        e = by_name[0]
+        return [e["employee_id"]], f"{e['full_name']} ({e['employee_id']})", None
+    if len(by_name) > 1:
+        names = "; ".join(f"{e['full_name']} ({e['employee_id']})" for e in by_name)
+        return None, None, f"'{text}' matches more than one person: {names}. Use the employee ID instead."
+
+    return None, None, (
+        f"No owner matches '{text}'. Use an employee ID (E001 to E012), a whole name or surname "
+        f"(for example Petit or Camille Petit), or a department: {', '.join(departments)}."
+    )
 
 
 def open_issues(owner=""):
     """Two lists: overdue tasks (most overdue first) and open IT tickets. Optionally for one owner."""
     data = load_all()
     employees, hires = data["employees"], data["hires"]
-    owner_id, error = resolve_owner(employees, owner)
+    owner_ids, matched, error = resolve_owner(employees, owner)
     if error:
         return {"error": error}
+
+    def in_scope(employee_id):
+        return owner_ids is None or employee_id in owner_ids
 
     overdue = []
     for t in data["tasks"]:
         hire = hire_by_id(hires, t["hire_id"])
         if not hire or hire["hire_status"] == "Withdrawn":
             continue
-        if owner_id and t["owner_employee_id"] != owner_id:
+        if not in_scope(t["owner_employee_id"]):
             continue
         v = task_view(t, hire, employees, data["holidays"])
         if v["days_past_due"] is not None:
@@ -390,12 +431,16 @@ def open_issues(owner=""):
     for k in data["tickets"]:
         if k["status"] not in OPEN_TICKET_STATUSES:
             continue
-        if owner_id and k["assigned_to_employee_id"] != owner_id:
+        if not in_scope(k["assigned_to_employee_id"]):
             continue
         tickets.append(ticket_view(k, employees, hires))
 
+    message = None
+    if not overdue and not tickets:
+        message = f"Nothing overdue and no open IT tickets for {matched}."
     return {
-        "owner": person(employees, owner_id)["name"] if owner_id else "everyone",
+        "owner_matched": matched,
+        "message": message,
         "overdue_tasks": overdue,
         "open_it_tickets": tickets,
     }

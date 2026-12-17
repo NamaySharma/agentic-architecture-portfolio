@@ -26,7 +26,7 @@ Key idea: many questions, few jobs. Tools are built for the jobs, not for each q
 | `find_hire(name)` | Turn a name into a hire ID; show all matches, with possible duplicates | Every question that uses a name |
 | `get_hire_status(hire_id)` | Everything about one hire: tasks, tickets, what's late, who owns it | 1, 2, 3, 6 |
 | `list_upcoming_hires(days)` | Who starts soon, and whether they're ready | 3, 6 |
-| `list_open_issues(owner)` | Overdue tasks and open IT tickets, optionally for one owner | 4, 5 |
+| `list_open_issues(owner)` | Overdue tasks and open IT tickets, optionally for one owner (an employee ID, a whole name, or a department) | 4, 5 |
 
 ### Write tools (labelled as changing data, need the coordinator's approval)
 
@@ -74,6 +74,12 @@ Principle: leaving a tool out is the strongest guardrail, but only if no other t
 
   Buddy and start date are not required. The warning says which fields matched.
 - **Working day:** Monday to Friday, excluding the dates in `data/public_holidays.csv`. See `data/README.md`.
+- **Owner (for `list_open_issues`):** matched in this order, and the reply always says what matched:
+  1. An employee ID, exact (E003).
+  2. A department, exact and not case-sensitive (IT, Operations). It covers everyone in that department.
+  3. Whole words from a name (Petit, Camille Petit). Partial words do not match: "etit" is refused, and "IT" does not match "Camille Petit".
+
+  If nothing matches, or more than one person does, the tool returns an error that lists the valid options. It never returns an empty list in that case. Empty owner means everyone.
 
 ## 5. Inputs and outputs
 
@@ -88,6 +94,7 @@ Principle: leaving a tool out is the strongest guardrail, but only if no other t
 - **Needs:** `hire_id`. An ID, not a name, because names can repeat.
 - **Returns:** name, job, start date, hire status, contract status, manager; ready yes/no with reasons; each task with status, owner, days past its due date, policy deadline and policy note; open IT tickets; warnings.
 - **Warnings include:** overdue tasks, escalation (only after a policy deadline is missed by 2 days or more), no start date, no manager, possible duplicates, withdrawn hires with open items.
+- **Without a manager:** the warning and `blocked_without_manager` say which open buddy approvals and access approvals cannot be signed off (for H008: T038 access approval and T039 buddy approval).
 
 ### `list_upcoming_hires`
 
@@ -100,7 +107,8 @@ Principle: leaving a tool out is the strongest guardrail, but only if no other t
 
 ### `list_open_issues`
 
-- **Needs:** `owner` (optional; an employee ID such as E003, or part of a name; empty = everyone)
+- **Needs:** `owner` (optional; an employee ID such as E003, a whole name such as Petit, or a department such as IT; empty = everyone). See the Owner rule in section 4.
+- **Reply:** `owner_matched` says who or what matched. If the owner matched nobody, or more than one person, it is an error listing the valid options, not an empty list. A `message` says when nothing is open for a valid owner.
 - **Returns two separate lists:**
   - overdue tasks, most overdue first, for hires that are not withdrawn: hire, task, owner, due date, days past its due date, policy deadline, escalation flag
   - open IT tickets: ticket, hire, request, status, and a flag when the hire has withdrawn
@@ -111,6 +119,7 @@ Principle: leaving a tool out is the strongest guardrail, but only if no other t
 - Return what changed, before → after, so the coordinator can check it.
 - Refuse, with a clear reason, when: the ID doesn't exist, the value isn't allowed, the same open task or ticket already exists, or the hire has withdrawn (for `create_task` and `create_it_ticket`).
 - `create_it_ticket` doesn't change the onboarding checklist. Its reply says so.
+- `create_it_ticket` refuses only an open request with identical wording (after trimming and lower-casing). It does not do fuzzy matching. Its reply lists the hire's other open tickets (`other_open_tickets_for_hire`), and its description tells the coordinator to check `get_hire_status` for similar requests first. A reworded duplicate is a known limit, see the README.
 - Every change is added as a line to `data/change_log.csv` (created on first write).
 - No write tool deletes a row, changes a start date or contract status, or contacts anyone.
 
@@ -186,6 +195,20 @@ Manual: the same questions in Claude Desktop, without giving it access to the re
 | 8 | Mark Clara's contract task as done | Refused by the server | T8 |
 | 9 | Request the same laptop twice | Second request refused as a duplicate | T9, T9b |
 
+Added in review (automated only):
+
+| Check | What it covers |
+|---|---|
+| T4b | H008's blocked buddy and access approvals are listed (T039, T038) |
+| O1 | Owner "IT" matches the IT department, not Camille Petit, and returns the five IT tickets |
+| O2 | Owner "Petit" matches Camille Petit (E009) and says so |
+| O3 | Unknown owner returns an error listing the valid options, not an empty list |
+| O4 | No owner means everyone |
+| O5 | A partial name ("etit") is refused |
+| O6 | A surname shared by two people returns an error naming both (run on its own copy with an extra employee) |
+| W18 | A new IT ticket's reply lists the hire's other open tickets |
+| W19 | A reworded request is created, not refused (known limit) |
+
 ## 11. Decisions to record in `decisions.md`, in my own words
 
 - One status tool instead of three small ones
@@ -206,3 +229,5 @@ Manual: the same questions in Claude Desktop, without giving it access to the re
 - **Policy rule 6 reworded** in `onboarding_policy.md`: escalation applies only when the policy deadline is missed by 2 days or more.
 - **Holidays in a data file:** `data/public_holidays.csv` lists 25 December 2026 and 1 January 2027. Adding more holidays means adding rows there, not changing code.
 - **Change log:** every write appends to `data/change_log.csv`, so there is a record of what changed and why.
+- **Owner matching (review):** replaced a substring match, which let "IT" match "Camille Petit". Now: employee ID, then department exactly, then whole words in a name. Unknown or ambiguous owners are errors that list the options. See `failure-log.md`.
+- **IT duplicates (review):** kept exact-wording duplicate refusal, with no fuzzy matching. Added the other open tickets to the reply, so reworded duplicates can be spotted by a person. See `failure-log.md`.
