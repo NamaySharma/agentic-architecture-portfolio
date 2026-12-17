@@ -1,0 +1,8 @@
+ticket_id,hire_id,requester_employee_id,category,title,priority,status,opened_date,resolved_date,assigned_to_employee_id
+TK001,,E005,Access,Scanner login reset for Lyon warehouse,Medium,Resolved,2026-12-01,2026-12-03,E007
+TK002,H002,E009,Equipment,Laptop request for new Account Executive,High,Open,2026-12-10,,E007
+TK003,H004,E008,Access,ERP account for new Finance Analyst,High,In progress,2026-12-12,,E007
+TK004,H001,E005,Equipment,Safety boots size request,Low,Open,2026-12-15,,E007
+TK005,,E002,Access,Shared HR drive access for new coordinator,Medium,Resolved,2026-11-20,2026-11-21,E007
+TK006,H003,E004,Access,Email account for new dispatcher,Medium,Open,2026-12-16,,E007
+TK007,,E006,Hardware,Printer not working on Paris HQ floor 2,Low,Resolved,2026-12-05,2026-12-05,E007

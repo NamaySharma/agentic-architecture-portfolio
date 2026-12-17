@@ -1,0 +1,5 @@
+hire_id,full_name,job_title,department,manager_id,buddy_employee_id,start_date,work_location,contract_status
+H001,Sami Ferreira,Warehouse Associate,Operations,E005,E012,2027-01-11,Lyon Hub,Signed
+H002,Clara Nguyen,Account Executive,Sales,E009,E010,2027-01-11,Paris HQ,Awaiting signature
+H003,Omar Benzaza,Dispatcher,Operations,E004,E011,2027-01-18,Lyon Hub,Not sent
+H004,Eva Schmidt,Finance Analyst,Finance,E001,E008,2027-01-11,Paris HQ,Signed

@@ -1,0 +1,13 @@
+employee_id,full_name,job_title,department,manager_id,office,start_date
+E001,Marc Lefebvre,Chief Executive Officer,Executive,,Paris HQ,2019-03-04
+E002,Anna Roussel,HR Manager,People,E001,Paris HQ,2020-09-01
+E003,Julien Moreau,HR Coordinator,People,E002,Paris HQ,2023-02-13
+E004,Sofia Benali,Operations Director,Operations,E001,Paris HQ,2018-06-18
+E005,Thomas Girard,Warehouse Manager,Operations,E004,Lyon Hub,2021-04-12
+E006,Lea Martin,Fleet Coordinator,Operations,E004,Paris HQ,2022-10-03
+E007,Nadia Haddad,IT Support Lead,IT,E001,Paris HQ,2021-01-11
+E008,Pierre Vasseur,Finance Analyst,Finance,E001,Paris HQ,2022-05-30
+E009,Camille Petit,Account Manager,Sales,E001,Paris HQ,2020-11-16
+E010,Yasmine Ourzik,Customer Success Lead,Sales,E009,Paris HQ,2023-07-03
+E011,Hugo Lambert,Dispatcher,Operations,E004,Lyon Hub,2024-03-18
+E012,Ines Carvalho,Senior Driver,Operations,E005,Lyon Hub,2019-08-26
