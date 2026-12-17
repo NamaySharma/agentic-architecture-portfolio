@@ -1,6 +1,6 @@
 # Part 1: Brightline HR MCP server design
 
-Status: built and tested. The server, the tests and the README are in this folder. See `README.md` for how to run it.
+Status: built and tested. Automated tests: 56 of 56 pass. The owner-matching fix has not yet been rechecked in Claude Desktop. The server, the tests and the README are in this folder. See `README.md` for how to run it.
 
 ## 1. Who uses it, and what will they ask?
 
@@ -151,7 +151,7 @@ Rule: facts are worked out in code. Explaining and suggesting next steps is the 
 ## 8. Technical setup
 
 - Python, code in `part-1-mcp-server/`: `server.py` (tool descriptions), `data_store.py` (reading and rules), `writes.py` (write tools), `tests/run_tests.py` (automated tests).
-- The virtual environment lives outside the repo, at `C:\Users\namay\.venvs\brightline-mcp`, so it never gets committed.
+- The virtual environment lives outside the repo (`<venv-path>`, for example a folder under your user profile), so it never gets committed.
 - MCP Python SDK version 1 (`mcp[cli]<2`, installed version 1.30.0), so the code matches the course. Version 2 renamed FastMCP. Listed in `requirements.txt`.
 - Runs locally over stdio, started by the MCP host. Logs go to stderr, because stdout carries the MCP messages.
 - Reads and writes the CSV files in `data/`. Nothing is sent anywhere else by the server.

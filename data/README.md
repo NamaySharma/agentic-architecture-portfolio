@@ -18,6 +18,7 @@ Each onboarding task has two different dates, and they mean different things:
 | `it_tickets.csv` | One IT request | `ticket_id` | `hire_id` (blank if not about a new hire); `requester_employee_id` and `assigned_to_employee_id` point to employees |
 | `onboarding_policy.md` | The rules the process must follow | - | Sets the policy deadlines |
 | `public_holidays.csv` | One French public holiday | `holiday_date` | Used to count working days |
+| `change_log.csv` | One change made by a write tool (date, tool, record, before, after, note) | - | Created the first time a write tool runs. Not part of the sample data, so it is not committed by default. |
 
 ## Columns that matter most
 - **Status values** in `onboarding_tasks.csv`: `Not started`, `In progress`, `Done`.

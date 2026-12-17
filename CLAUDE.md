@@ -43,10 +43,10 @@ Then let me decide. Don't decide for me unless I say "you pick".
 - Add it to `failure-log.md`.
 
 ## Repo structure
-- `part-0-discovery/`: process map and "where does time go" table
-- `part-1-mcp-server/`: Brightline HR MCP server
-- `part-2-workflow-vs-agent/`, `part-3-harness/`, `part-4-multi-agent/`, `part-5-guardrails-evals/`, `part-7-demo/`: later parts
-- `data/`: fake Brightline data (employees, new hires, onboarding tasks, IT tickets)
+- `part-0-discovery/`: process map and "where does time go" table (folder and skeleton README set up; process map not written yet)
+- `part-1-mcp-server/`: Brightline HR MCP server (done; see its README.md, design.md, requirements.txt)
+- `part-2-workflow-vs-agent/`, `part-3-harness/`, `part-4-multi-agent/`, `part-5-guardrails-evals/`, `part-6-platform-fit/`, `part-7-demo/`: later parts (planned, not created yet)
+- `data/`: fake Brightline data (employees, new hires, onboarding tasks, IT tickets, onboarding policy, public holidays)
 - `decisions.md`: one entry per decision: "I chose X over Y because…, and it cost me…"
 - `concepts/`: one short concept card per part
 - `failure-log.md`: what broke, why, and the fix
@@ -55,7 +55,7 @@ Create folders only when we start that part.
 
 ## Tools and setup
 - Windows laptop, PowerShell. Give commands for PowerShell, not bash.
-- Python for MCP servers and agents. Keep dependencies minimal and listed in `requirements.txt`.
+- Python for MCP servers and agents. Keep dependencies minimal and listed in a `requirements.txt` inside that part's folder (Part 1: `part-1-mcp-server/requirements.txt`). Virtual environments live outside the repo.
 - Claude Desktop is the MCP host for testing. n8n runs self-hosted in Docker at localhost:5678.
 - AI model in n8n: Mistral API (smallest model by default).
 - Secrets live in a `.env` file, which is listed in `.gitignore`.
