@@ -44,7 +44,7 @@ Then let me decide. Don't decide for me unless I say "you pick".
 
 ## Repo structure
 - `part-0-discovery/`: process map and "where does time go" table
-- `part-1-mcp/`: Brightline HR MCP server
+- `part-1-mcp-server/`: Brightline HR MCP server
 - `part-2-workflow-vs-agent/`, `part-3-harness/`, `part-4-multi-agent/`, `part-5-guardrails-evals/`, `part-7-demo/`: later parts
 - `data/`: fake Brightline data (employees, new hires, onboarding tasks, IT tickets)
 - `decisions.md`: one entry per decision: "I chose X over Y because…, and it cost me…"

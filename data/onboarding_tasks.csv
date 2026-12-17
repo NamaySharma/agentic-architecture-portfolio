@@ -19,3 +19,23 @@ T017,H004,Order laptop and phone,Equipment,E007,2027-01-07,Done,2026-12-16,
 T018,H004,Create ERP account,Access,E007,2027-01-07,In progress,,
 T019,H004,Assign buddy and confirm schedule,People,E003,2027-01-04,Done,2026-12-09,
 T020,H004,Induction training day,Training,E008,2027-01-11,Not started,,
+T021,H005,Sign employment contract,Contract,E003,,Not started,,Start date missing so no due date
+T022,H005,Order equipment (boots and badge),Equipment,E007,,Not started,,Start date missing so no due date
+T023,H005,Create system accounts,Access,E007,,Not started,,Start date missing so no due date
+T024,H005,Assign buddy and confirm schedule,People,E003,,Not started,,Start date missing so no due date
+T025,H005,Induction training day,Training,E005,,Not started,,Start date missing so no due date
+T026,H006,Sign employment contract,Contract,E003,2026-12-18,Not started,,Possible duplicate of H002
+T027,H006,Order laptop and phone,Equipment,E007,2027-01-07,Not started,,Possible duplicate of H002
+T028,H006,Create CRM account,Access,E007,2027-01-07,Not started,,Possible duplicate of H002
+T029,H006,Assign buddy and confirm schedule,People,E003,2027-01-04,Not started,,Possible duplicate of H002
+T030,H006,Induction training day,Training,E009,2027-01-11,Not started,,Possible duplicate of H002
+T031,H007,Sign employment contract,Contract,E003,2026-12-18,Not started,,Candidate withdrew
+T032,H007,Order laptop and phone,Equipment,E007,2027-01-07,In progress,,Still open on ticket TK008
+T033,H007,Create system accounts,Access,E007,2027-01-14,Not started,,Candidate withdrew
+T034,H007,Assign buddy and confirm schedule,People,E003,2027-01-11,Done,2026-12-15,Candidate withdrew
+T035,H007,Induction training day,Training,E004,2027-01-18,Not started,,Candidate withdrew
+T036,H008,Sign employment contract,Contract,E003,2026-12-22,Not started,,No manager assigned
+T037,H008,Order equipment (boots and badge),Equipment,E007,2026-12-30,Not started,,No manager assigned
+T038,H008,Create system accounts,Access,E007,2026-12-30,Not started,,No manager to approve access
+T039,H008,Assign buddy and confirm schedule,People,E003,2026-12-28,Not started,,No manager assigned
+T040,H008,Induction training day,Training,E008,2027-01-04,Not started,,No manager assigned

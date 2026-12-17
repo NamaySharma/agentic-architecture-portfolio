@@ -1,5 +1,9 @@
-hire_id,full_name,job_title,department,manager_id,buddy_employee_id,start_date,work_location,contract_status
-H001,Sami Ferreira,Warehouse Associate,Operations,E005,E012,2027-01-11,Lyon Hub,Signed
-H002,Clara Nguyen,Account Executive,Sales,E009,E010,2027-01-11,Paris HQ,Awaiting signature
-H003,Omar Benzaza,Dispatcher,Operations,E004,E011,2027-01-18,Lyon Hub,Not sent
-H004,Eva Schmidt,Finance Analyst,Finance,E001,E008,2027-01-11,Paris HQ,Signed
+hire_id,full_name,job_title,department,manager_id,buddy_employee_id,start_date,work_location,contract_status,hire_status
+H001,Sami Ferreira,Warehouse Associate,Operations,E005,E012,2027-01-11,Lyon Hub,Signed,Active
+H002,Clara Nguyen,Account Executive,Sales,E009,E010,2027-01-11,Paris HQ,Awaiting signature,Active
+H003,Omar Benzaza,Dispatcher,Operations,E004,E011,2027-01-18,Lyon Hub,Not sent,Active
+H004,Eva Schmidt,Finance Analyst,Finance,E001,E008,2027-01-11,Paris HQ,Signed,Active
+H005,Lucas Brun,Warehouse Associate,Operations,E005,E012,,Lyon Hub,Not sent,Active
+H006,Klara Nguyen,Account Executive,Sales,E009,E010,2027-01-11,Paris HQ,Awaiting signature,Active
+H007,Adrien Morel,Dispatcher,Operations,E004,E011,2027-01-18,Lyon Hub,Awaiting signature,Withdrawn
+H008,Noah Pereira,Finance Analyst,Finance,,E008,2027-01-04,Paris HQ,Not sent,Active
